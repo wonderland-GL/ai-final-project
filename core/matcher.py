@@ -48,10 +48,12 @@ def requirements(project: Project) -> dict[str, float]:
 
 class MatchingEngine:
     def __init__(self, students: list[Student], projects: list[Project],
-                 competitions: list[Competition]):
+                 competitions: list[Competition],
+                 preferred_ids: set[int] | None = None):
         self.students = list(students)
         self.projects = list(projects)
         self.competitions = {item.id: item for item in competitions}
+        self.preferred_ids = set(preferred_ids or [])
 
         documents = [student_document(item) for item in self.students]
         documents += [
@@ -103,6 +105,9 @@ class MatchingEngine:
         hours = min(1.0, student.hours / max(1, project.hours))
         role = self.role_score(student, project)
         score = 0.35 * semantic + 0.30 * skill + 0.10 * interest + 0.15 * hours + 0.10 * role
+        if student.id in self.preferred_ids:
+            score += 0.05  # 已主动加入项目的人，给一点优先权
+        score = min(1.0, score)
         return {
             "student": student,
             "score": score,

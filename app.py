@@ -293,7 +293,13 @@ elif page == "智能组队":
 
     if st.button("生成团队方案", type="primary"):
         students = store.list_students()
-        engine = MatchingEngine(students, projects, list(competitions.values()))
+        preferred = {
+            item["student_id"]
+            for item in store.list_applications()
+            if item["project_id"] == project.id
+        }
+        engine = MatchingEngine(students, projects, list(competitions.values()),
+                                preferred_ids=preferred)
         candidates = engine.candidate_scores(project)
         teams = engine.match_team(project, top_k=3)
         baseline = engine.baseline_team(project)

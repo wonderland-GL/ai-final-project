@@ -96,7 +96,12 @@ def run_match(project_id: int) -> dict:
     project = next((item for item in projects if item.id == project_id), None)
     if project is None:
         raise ValueError("项目不存在")
-    engine = MatchingEngine(students, projects, competitions)
+    preferred = {
+        item["student_id"]
+        for item in store.list_applications()
+        if item["project_id"] == project_id
+    }
+    engine = MatchingEngine(students, projects, competitions, preferred_ids=preferred)
     candidates = engine.candidate_scores(project)
     teams = engine.match_team(project, top_k=3)
     baseline = engine.baseline_team(project)
