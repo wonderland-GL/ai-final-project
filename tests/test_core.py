@@ -85,6 +85,8 @@ class TestStore(Base):
             item["project_id"] == project.id and item["student_id"] == student_id
             for item in applications
         ))
+        self.assertTrue(store.leave_project(project.id, student_id, DB))
+        self.assertFalse(store.leave_project(project.id, student_id, DB))
 
 
 class TestMatcher(Base):

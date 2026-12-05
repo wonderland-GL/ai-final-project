@@ -249,6 +249,18 @@ def join_project(project_id: int, student_id: int,
         return cursor.rowcount > 0
 
 
+def leave_project(project_id: int, student_id: int,
+                  path: str | Path = DB_PATH) -> bool:
+    """退出项目；没加入过返回 False。"""
+    init_db(path)
+    with connect(path) as connection:
+        cursor = connection.execute(
+            "DELETE FROM applications WHERE project_id=? AND student_id=?",
+            (int(project_id), int(student_id)),
+        )
+        return cursor.rowcount > 0
+
+
 def list_applications(path: str | Path = DB_PATH) -> list[dict]:
     init_db(path)
     with connect(path) as connection:

@@ -211,6 +211,11 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("学生不存在")
                 added = store.join_project(project_id, student_id)
                 self._json(200, {"ok": True, "added": added})
+            elif path == "/api/leave":
+                left = store.leave_project(
+                    int(payload["project_id"]), int(payload["student_id"])
+                )
+                self._json(200, {"ok": True, "left": left})
             elif path == "/api/match":
                 self._json(200, {"ok": True, **run_match(int(payload["project_id"]))})
             elif path == "/api/reset":
@@ -274,6 +279,9 @@ th{color:var(--muted);font-weight:700;font-size:12px}
 .project-card{margin:12px 0}
 .project-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
 .time-badge{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.joined-badge{background:#dcfce7;color:#166534;border:1px solid #bbf7d0;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;margin-left:6px}
+button.danger{background:#dc2626}button.danger:hover{background:#b91c1c}
+.back{display:inline-block;margin:0 0 10px;font-size:13px;color:var(--muted);font-weight:600}
 .project-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 button:disabled{background:#e2e8f0;color:#94a3b8;cursor:not-allowed}
 .split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
@@ -355,17 +363,13 @@ footer{color:var(--muted);font-size:12.5px;padding:26px 0 40px}
     </div>
 
     <div id="join-projects"></div>
+  </section>
 
-    <div style="display:none"><select id="match-project"></select></div>
-
-    <div class="card" style="margin-top:14px">
-      <div class="row">
-        <div><label>当前查看的项目</label><div id="match-target" class="meta">还没有选择</div></div>
-        <div style="display:flex;align-items:flex-end"><button id="match-btn">为这个项目生成团队方案</button></div>
-      </div>
-      <div class="meta" id="match-hint">在项目卡片上点“查看组队方案”。</div>
-    </div>
-    <div id="match-result"></div>
+  <section id="project-match" class="page">
+    <a class="back" href="#match" data-page="match">← 返回寻找组队</a>
+    <h1 class="page-title" id="pm-title">组队方案</h1>
+    <div class="meta" id="pm-meta"></div>
+    <div id="pm-result"></div>
   </section>
 
   <section id="competitions" class="page">
@@ -437,8 +441,6 @@ function renderCompetitions() {
 }
 
 function renderMatchSelect() {
-  const sel = $("#match-project");
-  sel.innerHTML = STATE.projects.map(p => `<option value="${p.id}">${esc(p.title)}（${esc(p.ptype)}）</option>`).join("");
   const sel2 = $("#competition-options");
   sel2.innerHTML = `<option value="">不关联</option>` + STATE.competitions.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");
 }
@@ -480,16 +482,19 @@ function renderJoinProjects() {
     const isJoined = joined.has(p.id);
     return `<div class="card project-card">
       <div class="project-head">
-        <h3>${esc(p.title)} <span class="tag gray">${esc(p.ptype)}</span></h3>
+        <h3>${esc(p.title)} <span class="tag gray">${esc(p.ptype)}</span>${isJoined ? '<span class="joined-badge">已加入</span>' : ""}</h3>
         <span class="time-badge">需要 ${p.hours} 小时/周</span>
       </div>
       <p>${esc(p.description)}</p>
       <div class="tags">${p.core_skills.map(k=>`<span class="tag">${esc(k)}</span>`).join("")}</div>
-      <div class="meta">${p.team_size} 人 · 截止 ${esc(p.deadline)} · 已加入 ${count} 人 · 角色：${p.roles.map(esc).join("、") || "—"}</div>
+      <div class="meta">${p.team_size} 人 · 截止 ${esc(p.deadline)} · 已加入 ${count} 人${isJoined ? " · 你已加入" : ""} · 角色：${p.roles.map(esc).join("、") || "—"}</div>
       <div class="project-actions">
-        <button ${isJoined ? "disabled" : ""} onclick="joinProject(${p.id})">${isJoined ? "已加入" : "加入项目"}</button>
-        <button class="ghost" onclick="skipProject(${p.id})">暂不</button>
-        <button class="ghost" onclick="matchFor(${p.id})">查看组队方案</button>
+        ${isJoined
+          ? `<button class="ghost" onclick="matchFor(${p.id})">查看组队方案</button>
+             <button class="danger" onclick="leaveProject(${p.id})">退出</button>`
+          : `<button onclick="joinProject(${p.id})">加入项目</button>
+             <button class="ghost" onclick="skipProject(${p.id})">暂不</button>
+             <button class="ghost" onclick="matchFor(${p.id})">查看组队方案</button>`}
       </div>
     </div>`;
   }).join("");
@@ -505,6 +510,17 @@ async function joinProject(id) {
   } catch (e) { alert("加入失败：" + e.message); }
 }
 
+async function leaveProject(id) {
+  const sid = Number($("#current-student").value || 0);
+  if (!sid) return;
+  if (!confirm("确定退出这个项目吗？")) return;
+  try {
+    await api("/api/leave", {project_id: id, student_id: sid});
+    await load();
+    alert("已退出项目");
+  } catch (e) { alert("退出失败：" + e.message); }
+}
+
 function skipProject(id) {
   const set = skippedSet();
   set.add(id);
@@ -514,10 +530,18 @@ function skipProject(id) {
 
 async function matchFor(id) {
   const project = STATE.projects.find(p => p.id === id);
-  $("#match-project").value = String(id);
-  $("#match-target").textContent = project ? `${project.title} · 需要 ${project.hours} 小时/周` : "";
-  await runMatch();
-  document.getElementById("match-result").scrollIntoView({behavior: "smooth"});
+  if (!project) return;
+  showPage("project-match", false);
+  $("#pm-title").textContent = project.title;
+  $("#pm-meta").innerHTML = `需要 ${project.hours} 小时/周 · ${project.team_size} 人 · 截止 ${esc(project.deadline)} · ${project.ptype}`;
+  $("#pm-result").innerHTML = `<div class="meta">计算中…</div>`;
+  try {
+    const data = await api("/api/match", {project_id: id});
+    $("#pm-result").innerHTML = matchHTML(data);
+    window.scrollTo({top: 0, behavior: "smooth"});
+  } catch (e) {
+    $("#pm-result").innerHTML = `<div class="notice">生成失败：${esc(e.message)}</div>`;
+  }
 }
 
 function teamCard(t, i) {
@@ -538,7 +562,7 @@ function teamCard(t, i) {
   </div>`;
 }
 
-function renderMatch(data) {
+function matchHTML(data) {
   const best = data.teams[0];
   const b = data.baseline;
   const cmp = `<div class="card"><h3>为什么不是“个人分前 N 名”？</h3>
@@ -548,33 +572,22 @@ function renderMatch(data) {
     </tbody></table>
     ${best.breakdown["技能覆盖"] > b.breakdown["技能覆盖"] ? `<div class="okbox">组合优化用更完整的技能覆盖，换掉了“个人分高但不补位”的人。</div>` : `<div class="notice">这个项目两种方式覆盖相同，组合优化仍然保证角色和时间匹配。</div>`}
   </div>`;
-  $("#match-result").innerHTML = cmp + data.teams.map((t,i)=>teamCard(t,i+1)).join("");
+  return cmp + data.teams.map((t,i)=>teamCard(t,i+1)).join("");
 }
 
 async function goMatch(id) {
-  showPage("match", false);
   await matchFor(id);
 }
 
-async function runMatch() {
-  const id = Number($("#match-project").value);
-  if (!id) return;
-  $("#match-hint").textContent = "计算中…";
-  try {
-    const data = await api("/api/match", {project_id:id});
-    $("#match-hint").textContent = `已为「${data.project.title}」生成 ${data.teams.length} 套方案。`;
-    renderMatch(data);
-  } catch (e) { $("#match-hint").textContent = "失败：" + e.message; }
-}
-
 function showPage(name, scroll = true) {
-  const pages = ["match", "projects", "competitions", "students"];
+  const pages = ["match", "project-match", "projects", "competitions", "students"];
   if (!pages.includes(name)) name = "match";
+  const navName = name === "project-match" ? "match" : name;
   document.querySelectorAll("main > section.page").forEach(el => {
     el.classList.toggle("active", el.id === name);
   });
   document.querySelectorAll("[data-page]").forEach(link => {
-    link.classList.toggle("active", link.dataset.page === name);
+    link.classList.toggle("active", link.dataset.page === navName);
   });
   if (scroll) window.scrollTo({top: 0, behavior: "smooth"});
 }
@@ -597,11 +610,7 @@ async function load() {
 
   const preset = params.get("project");
   if (preset) {
-    $("#match-project").value = preset;
-    const project = STATE.projects.find(p => String(p.id) === String(preset));
-    if (project) $("#match-target").textContent = `${project.title} · 需要 ${project.hours} 小时/周`;
-    showPage("match", false);
-    await runMatch();
+    await matchFor(Number(preset));
   }
 }
 
@@ -648,13 +657,6 @@ $("#restore-skipped").addEventListener("click", () => {
   renderJoinProjects();
 });
 
-$("#match-btn").addEventListener("click", () => {
-  if (!$("#match-project").value) {
-    $("#match-hint").textContent = "先在项目卡片上点“查看组队方案”。";
-    return;
-  }
-  runMatch();
-});
 load().catch(err => { document.body.innerHTML = `<pre style="padding:24px;color:#b91c1c">加载失败：${esc(err.message)}</pre>`; });
 </script>
 </body>
