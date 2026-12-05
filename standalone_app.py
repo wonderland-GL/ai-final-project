@@ -281,7 +281,8 @@ th{color:var(--muted);font-weight:700;font-size:12px}
 .time-badge{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:700;white-space:nowrap}
 .joined-badge{background:#dcfce7;color:#166534;border:1px solid #bbf7d0;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;margin-left:6px}
 button.danger{background:#dc2626}button.danger:hover{background:#b91c1c}
-.back{display:inline-block;margin:0 0 10px;font-size:13px;color:var(--muted);font-weight:600}
+.back-btn{display:inline-flex;align-items:center;gap:6px;background:var(--accent);border:1px solid var(--accent);color:#fff;padding:10px 18px;border-radius:10px;font-weight:700;font-size:14px;box-shadow:0 2px 6px rgba(37,99,235,.25);margin-bottom:14px}
+.back-btn:hover{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
 .project-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 button:disabled{background:#e2e8f0;color:#94a3b8;cursor:not-allowed}
 .split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
@@ -366,7 +367,7 @@ footer{color:var(--muted);font-size:12.5px;padding:26px 0 40px}
   </section>
 
   <section id="project-match" class="page">
-    <a class="back" href="#match" data-page="match">← 返回寻找组队</a>
+    <a class="back-btn" href="#match" data-page="match">← 返回寻找组队</a>
     <h1 class="page-title" id="pm-title">组队方案</h1>
     <div class="meta" id="pm-meta"></div>
     <div id="pm-result"></div>
@@ -387,6 +388,7 @@ footer{color:var(--muted);font-size:12.5px;padding:26px 0 40px}
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let STATE = null;
+let matchToken = 0;
 
 async function api(path, data) {
   const res = await fetch(path, data ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(data)} : {});
@@ -491,7 +493,7 @@ function renderJoinProjects() {
       <div class="project-actions">
         ${isJoined
           ? `<button class="ghost" onclick="matchFor(${p.id})">查看组队方案</button>
-             <button class="danger" onclick="leaveProject(${p.id})">退出</button>`
+             <button class="danger" onclick="leaveProject(${p.id}, this)">退出</button>`
           : `<button onclick="joinProject(${p.id})">加入项目</button>
              <button class="ghost" onclick="skipProject(${p.id})">暂不</button>
              <button class="ghost" onclick="matchFor(${p.id})">查看组队方案</button>`}
@@ -510,15 +512,18 @@ async function joinProject(id) {
   } catch (e) { alert("加入失败：" + e.message); }
 }
 
-async function leaveProject(id) {
+async function leaveProject(id, button) {
   const sid = Number($("#current-student").value || 0);
-  if (!sid) return;
-  if (!confirm("确定退出这个项目吗？")) return;
+  if (!sid) { alert("请先选择学生"); return; }
+  if (button) { button.disabled = true; button.textContent = "退出中…"; }
   try {
     await api("/api/leave", {project_id: id, student_id: sid});
     await load();
     alert("已退出项目");
-  } catch (e) { alert("退出失败：" + e.message); }
+  } catch (e) {
+    if (button) { button.disabled = false; button.textContent = "退出"; }
+    alert("退出失败：" + e.message);
+  }
 }
 
 function skipProject(id) {
@@ -531,16 +536,21 @@ function skipProject(id) {
 async function matchFor(id) {
   const project = STATE.projects.find(p => p.id === id);
   if (!project) return;
+  const token = ++matchToken;
   showPage("project-match", false);
   $("#pm-title").textContent = project.title;
   $("#pm-meta").innerHTML = `需要 ${project.hours} 小时/周 · ${project.team_size} 人 · 截止 ${esc(project.deadline)} · ${project.ptype}`;
   $("#pm-result").innerHTML = `<div class="meta">计算中…</div>`;
   try {
     const data = await api("/api/match", {project_id: id});
+    if (token !== matchToken) return;
+    if (Number(data.project.id) !== Number(id)) return;
     $("#pm-result").innerHTML = matchHTML(data);
     window.scrollTo({top: 0, behavior: "smooth"});
   } catch (e) {
-    $("#pm-result").innerHTML = `<div class="notice">生成失败：${esc(e.message)}</div>`;
+    if (token === matchToken) {
+      $("#pm-result").innerHTML = `<div class="notice">生成失败：${esc(e.message)}</div>`;
+    }
   }
 }
 
@@ -582,6 +592,15 @@ async function goMatch(id) {
 function showPage(name, scroll = true) {
   const pages = ["match", "project-match", "projects", "competitions", "students"];
   if (!pages.includes(name)) name = "match";
+  if (name !== "project-match") {
+    matchToken += 1;
+    const result = $("#pm-result");
+    if (result) result.innerHTML = "";
+    const title = $("#pm-title");
+    if (title) title.textContent = "组队方案";
+    const meta = $("#pm-meta");
+    if (meta) meta.textContent = "";
+  }
   const navName = name === "project-match" ? "match" : name;
   document.querySelectorAll("main > section.page").forEach(el => {
     el.classList.toggle("active", el.id === name);
