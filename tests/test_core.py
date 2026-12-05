@@ -77,6 +77,15 @@ class TestStore(Base):
         loaded = [item for item in store.list_students(DB) if item.id == student_id][0]
         self.assertEqual(loaded.hours, 12)
 
+        project = store.list_projects(DB)[0]
+        self.assertTrue(store.join_project(project.id, student_id, DB))
+        self.assertFalse(store.join_project(project.id, student_id, DB))
+        applications = store.list_applications(DB)
+        self.assertTrue(any(
+            item["project_id"] == project.id and item["student_id"] == student_id
+            for item in applications
+        ))
+
 
 class TestMatcher(Base):
     def test_requirements_weights(self):

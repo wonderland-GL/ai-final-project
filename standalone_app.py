@@ -79,6 +79,7 @@ def build_state() -> dict:
             }
             for item in competitions
         ],
+        "applications": store.list_applications(),
         "options": {
             "skills": seed.SKILLS,
             "interests": seed.INTERESTS,
@@ -196,6 +197,15 @@ class Handler(BaseHTTPRequestHandler):
                 if not project.title or not project.description or not project.core_skills:
                     raise ValueError("标题、简介、核心技能不能为空")
                 self._json(200, {"ok": True, "id": store.add_project(project)})
+            elif path == "/api/join":
+                project_id = int(payload["project_id"])
+                student_id = int(payload["student_id"])
+                if not any(item.id == project_id for item in store.list_projects()):
+                    raise ValueError("项目不存在")
+                if not any(item.id == student_id for item in store.list_students()):
+                    raise ValueError("学生不存在")
+                added = store.join_project(project_id, student_id)
+                self._json(200, {"ok": True, "added": added})
             elif path == "/api/match":
                 self._json(200, {"ok": True, **run_match(int(payload["project_id"]))})
             elif path == "/api/reset":
@@ -256,6 +266,11 @@ th{color:var(--muted);font-weight:700;font-size:12px}
 .bar .track{height:7px;background:#eef2f7;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:99px}
 .team{border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0;background:var(--card)}
 .team h3{margin:0;font-size:17px}.score{font-size:24px;font-weight:800;color:var(--accent)}
+.project-card{margin:12px 0}
+.project-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.time-badge{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.project-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button:disabled{background:#e2e8f0;color:#94a3b8;cursor:not-allowed}
 .split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .notice{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:12px;padding:12px 14px;margin:10px 0;font-size:13.5px}
 .okbox{background:#ecfdf5;border:1px solid #bbf7d0;color:#166534;border-radius:12px;padding:12px 14px;margin:10px 0;font-size:13.5px}
@@ -324,13 +339,26 @@ footer{color:var(--muted);font-size:12.5px;padding:26px 0 40px}
 
   <section id="match" class="page active">
     <h1 class="page-title">寻找组队</h1>
-    <p class="sub">选一个项目，系统从团队整体出发：先筛候选，再枚举组合，给你 3 套可解释的方案。</p>
-    <div class="card">
+    <p class="sub">下面是全部在招项目，标了每周需要的时间。先选“我是谁”，再决定加入或暂不。</p>
+
+    <div class="card" style="margin-bottom:12px">
       <div class="row">
-        <div><label>选择项目</label><select id="match-project"></select></div>
-        <div style="display:flex;align-items:flex-end"><button id="match-btn">生成团队方案</button></div>
+        <div><label>我是谁</label><select id="current-student"></select></div>
+        <div style="display:flex;align-items:flex-end"><button class="ghost" id="restore-skipped">恢复已跳过</button></div>
       </div>
-      <div class="meta" id="match-hint">选一个项目，点按钮。</div>
+      <div class="meta" id="join-hint">加入会记录到项目；暂不只会从你的列表里隐藏。</div>
+    </div>
+
+    <div id="join-projects"></div>
+
+    <div style="display:none"><select id="match-project"></select></div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="row">
+        <div><label>当前查看的项目</label><div id="match-target" class="meta">还没有选择</div></div>
+        <div style="display:flex;align-items:flex-end"><button id="match-btn">为这个项目生成团队方案</button></div>
+      </div>
+      <div class="meta" id="match-hint">在项目卡片上点“查看组队方案”。</div>
     </div>
     <div id="match-result"></div>
   </section>
@@ -410,6 +438,83 @@ function renderMatchSelect() {
   sel2.innerHTML = `<option value="">不关联</option>` + STATE.competitions.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");
 }
 
+function initCurrentStudent() {
+  const sel = $("#current-student");
+  if (!STATE.students.length) {
+    sel.innerHTML = `<option value="">还没有学生档案</option>`;
+    return;
+  }
+  const saved = localStorage.getItem("teamup_student_id");
+  sel.innerHTML = STATE.students.map(s => `<option value="${s.id}">${esc(s.name)} · ${esc(s.major)}</option>`).join("");
+  if (saved && STATE.students.some(s => String(s.id) === saved)) sel.value = saved;
+  sel.onchange = () => {
+    localStorage.setItem("teamup_student_id", sel.value);
+    renderJoinProjects();
+  };
+}
+
+function skippedSet() {
+  try { return new Set(JSON.parse(localStorage.getItem("teamup_skipped") || "[]")); }
+  catch (e) { return new Set(); }
+}
+
+function renderJoinProjects() {
+  const sid = Number($("#current-student").value || 0);
+  const applications = STATE.applications || [];
+  const joined = new Set(applications.filter(a => a.student_id === sid).map(a => a.project_id));
+  const skipped = skippedSet();
+  const list = STATE.projects.filter(p => !skipped.has(p.id));
+
+  if (!list.length) {
+    $("#join-projects").innerHTML = `<div class="notice">所有项目都被你“暂不”了，点上面的“恢复已跳过”。</div>`;
+    return;
+  }
+
+  $("#join-projects").innerHTML = list.map(p => {
+    const count = applications.filter(a => a.project_id === p.id).length;
+    const isJoined = joined.has(p.id);
+    return `<div class="card project-card">
+      <div class="project-head">
+        <h3>${esc(p.title)} <span class="tag gray">${esc(p.ptype)}</span></h3>
+        <span class="time-badge">需要 ${p.hours} 小时/周</span>
+      </div>
+      <p>${esc(p.description)}</p>
+      <div class="tags">${p.core_skills.map(k=>`<span class="tag">${esc(k)}</span>`).join("")}</div>
+      <div class="meta">${p.team_size} 人 · 截止 ${esc(p.deadline)} · 已加入 ${count} 人 · 角色：${p.roles.map(esc).join("、") || "—"}</div>
+      <div class="project-actions">
+        <button ${isJoined ? "disabled" : ""} onclick="joinProject(${p.id})">${isJoined ? "已加入" : "加入项目"}</button>
+        <button class="ghost" onclick="skipProject(${p.id})">暂不</button>
+        <button class="ghost" onclick="matchFor(${p.id})">查看组队方案</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+async function joinProject(id) {
+  const sid = Number($("#current-student").value || 0);
+  if (!sid) { alert("请先在右上角“学生档案”里创建或选择学生"); return; }
+  try {
+    const result = await api("/api/join", {project_id: id, student_id: sid});
+    await load();
+    alert(result.added ? "已加入项目" : "你已经加入过了");
+  } catch (e) { alert("加入失败：" + e.message); }
+}
+
+function skipProject(id) {
+  const set = skippedSet();
+  set.add(id);
+  localStorage.setItem("teamup_skipped", JSON.stringify([...set]));
+  renderJoinProjects();
+}
+
+async function matchFor(id) {
+  const project = STATE.projects.find(p => p.id === id);
+  $("#match-project").value = String(id);
+  $("#match-target").textContent = project ? `${project.title} · 需要 ${project.hours} 小时/周` : "";
+  await runMatch();
+  document.getElementById("match-result").scrollIntoView({behavior: "smooth"});
+}
+
 function teamCard(t, i) {
   const bars = Object.entries(t.breakdown).map(([k,v]) => `
     <div class="bar"><span>${esc(k)}</span><div class="track"><i style="width:${Math.round(v*100)}%"></i></div><b>${Math.round(v*100)}%</b></div>`).join("");
@@ -442,9 +547,8 @@ function renderMatch(data) {
 }
 
 async function goMatch(id) {
-  $("#match-project").value = String(id);
-  document.getElementById("match").scrollIntoView({behavior:"smooth"});
-  await runMatch();
+  showPage("match", false);
+  await matchFor(id);
 }
 
 async function runMatch() {
@@ -480,6 +584,7 @@ async function load() {
   fillSelect($("#bonus-options"), STATE.options.skills);
   fillSelect($("#project-role-options"), STATE.options.roles);
   renderStudents(); renderProjects(); renderCompetitions(); renderMatchSelect();
+  initCurrentStudent(); renderJoinProjects();
 
   const params = new URLSearchParams(location.search);
   const initial = params.get("page") || location.hash.replace("#", "") || "match";
@@ -488,6 +593,8 @@ async function load() {
   const preset = params.get("project");
   if (preset) {
     $("#match-project").value = preset;
+    const project = STATE.projects.find(p => String(p.id) === String(preset));
+    if (project) $("#match-target").textContent = `${project.title} · 需要 ${project.hours} 小时/周`;
     showPage("match", false);
     await runMatch();
   }
@@ -531,7 +638,18 @@ $("#project-form").addEventListener("submit", async (e) => {
   catch (err) { alert("发布失败：" + err.message); }
 });
 
-$("#match-btn").addEventListener("click", runMatch);
+$("#restore-skipped").addEventListener("click", () => {
+  localStorage.removeItem("teamup_skipped");
+  renderJoinProjects();
+});
+
+$("#match-btn").addEventListener("click", () => {
+  if (!$("#match-project").value) {
+    $("#match-hint").textContent = "先在项目卡片上点“查看组队方案”。";
+    return;
+  }
+  runMatch();
+});
 load().catch(err => { document.body.innerHTML = `<pre style="padding:24px;color:#b91c1c">加载失败：${esc(err.message)}</pre>`; });
 </script>
 </body>

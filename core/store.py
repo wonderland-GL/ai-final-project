@@ -65,6 +65,14 @@ CREATE TABLE IF NOT EXISTS matches (
     breakdown_json TEXT NOT NULL,
     created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS applications (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_id INTEGER NOT NULL,
+    student_id INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    UNIQUE(project_id, student_id)
+);
 """
 
 
@@ -228,6 +236,28 @@ def list_competitions(path: str | Path = DB_PATH) -> list[Competition]:
     ]
 
 
+def join_project(project_id: int, student_id: int,
+                 path: str | Path = DB_PATH) -> bool:
+    """加入项目；重复加入返回 False。"""
+    init_db(path)
+    with connect(path) as connection:
+        cursor = connection.execute(
+            "INSERT OR IGNORE INTO applications(project_id, student_id, created_at) "
+            "VALUES(?,?,?)",
+            (int(project_id), int(student_id), _now()),
+        )
+        return cursor.rowcount > 0
+
+
+def list_applications(path: str | Path = DB_PATH) -> list[dict]:
+    init_db(path)
+    with connect(path) as connection:
+        rows = connection.execute(
+            "SELECT project_id, student_id, created_at FROM applications ORDER BY id"
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
 def save_match(project_id: int, result, path: str | Path = DB_PATH) -> int:
     init_db(path)
     team = [
@@ -258,4 +288,5 @@ def counts(path: str | Path = DB_PATH) -> dict[str, int]:
             "students": connection.execute("SELECT COUNT(*) FROM students").fetchone()[0],
             "projects": connection.execute("SELECT COUNT(*) FROM projects").fetchone()[0],
             "competitions": connection.execute("SELECT COUNT(*) FROM competitions").fetchone()[0],
+            "applications": connection.execute("SELECT COUNT(*) FROM applications").fetchone()[0],
         }
