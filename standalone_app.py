@@ -14,6 +14,7 @@ import json
 import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlparse
 
 from core import seed, store
 from core.matcher import MatchingEngine
@@ -133,9 +134,10 @@ class Handler(BaseHTTPRequestHandler):
                    "application/json; charset=utf-8")
 
     def do_GET(self):
-        if self.path in ("/", "/index.html"):
+        path = urlparse(self.path).path
+        if path in ("/", "/index.html"):
             self._send(200, HTML.encode("utf-8"), "text/html; charset=utf-8")
-        elif self.path == "/api/state":
+        elif path == "/api/state":
             try:
                 self._json(200, build_state())
             except Exception as exc:  # noqa: BLE001
@@ -144,6 +146,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, b"not found", "text/plain; charset=utf-8")
 
     def do_POST(self):
+        path = urlparse(self.path).path
         length = int(self.headers.get("Content-Length", "0"))
         raw = self.rfile.read(length) if length else b"{}"
         try:
@@ -153,7 +156,7 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         try:
-            if self.path == "/api/student":
+            if path == "/api/student":
                 student = Student(
                     id=payload.get("id"),
                     name=str(payload.get("name", "")).strip(),
@@ -175,7 +178,7 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(200, {"ok": True, "id": student.id})
                 else:
                     self._json(200, {"ok": True, "id": store.add_student(student)})
-            elif self.path == "/api/project":
+            elif path == "/api/project":
                 project = Project(
                     id=None,
                     title=str(payload.get("title", "")).strip(),
@@ -193,9 +196,9 @@ class Handler(BaseHTTPRequestHandler):
                 if not project.title or not project.description or not project.core_skills:
                     raise ValueError("标题、简介、核心技能不能为空")
                 self._json(200, {"ok": True, "id": store.add_project(project)})
-            elif self.path == "/api/match":
+            elif path == "/api/match":
                 self._json(200, {"ok": True, **run_match(int(payload["project_id"]))})
-            elif self.path == "/api/reset":
+            elif path == "/api/reset":
                 seed.seed_demo(force=True)
                 self._json(200, {"ok": True})
             else:
@@ -241,6 +244,9 @@ textarea{min-height:82px;resize:vertical}label{display:block;font-size:13px;colo
 .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 form .actions{display:flex;gap:10px;margin-top:12px}
 table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.student-table td:first-child,.student-table th:first-child{white-space:nowrap;width:86px}
+.student-table td:nth-child(2),.student-table th:nth-child(2){white-space:nowrap;width:132px}
+.tag{white-space:nowrap}
 th{color:var(--muted);font-weight:700;font-size:12px}
 .bar{display:grid;grid-template-columns:76px 1fr 44px;align-items:center;gap:8px;font-size:12.5px;margin:3px 0;color:#475569}
 .bar .track{height:7px;background:#eef2f7;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:99px}
@@ -368,7 +374,7 @@ function renderStats() {
 
 function renderStudents() {
   if (!STATE.students.length) { $("#student-list").textContent = "还没有档案。"; return; }
-  $("#student-list").innerHTML = `<table><thead><tr><th>姓名</th><th>专业</th><th>技能</th><th>时间</th></tr></thead><tbody>` +
+  $("#student-list").innerHTML = `<table class="student-table"><thead><tr><th>姓名</th><th>专业</th><th>技能</th><th>时间</th></tr></thead><tbody>` +
     STATE.students.map(s => `<tr><td><b>${esc(s.name)}</b><div class="meta">${esc(s.grade)}</div></td><td>${esc(s.major)}</td><td>${s.skills.map(k=>`<span class="tag">${esc(k)}</span>`).join(" ")}</td><td>${s.hours}h/周</td></tr>`).join("") + `</tbody></table>`;
 }
 
@@ -462,6 +468,23 @@ async function load() {
   fillSelect($("#bonus-options"), STATE.options.skills);
   fillSelect($("#project-role-options"), STATE.options.roles);
   renderStats(); renderStudents(); renderProjects(); renderCompetitions(); renderMatchSelect();
+  const params = new URLSearchParams(location.search);
+  const preset = params.get("project");
+  const flat = params.get("flat");
+  if (flat) {
+    const keep = flat === "1" ? "match" : flat;
+    document.querySelector("header").style.display = "none";
+    document.querySelector(".hero").style.display = "none";
+    document.querySelectorAll("main > section").forEach(el => {
+      if (el.id !== keep) el.style.display = "none";
+    });
+    document.querySelector("footer").style.display = "none";
+  }
+  if (preset) {
+    $("#match-project").value = preset;
+    await runMatch();
+    if (!flat) document.getElementById("match").scrollIntoView();
+  }
 }
 
 $("#student-form").addEventListener("submit", async (e) => {

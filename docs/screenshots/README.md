@@ -10,6 +10,11 @@
 
 可选第 4 张：`week1_competition.png`（竞赛简介/时间/知识/书籍）。
 
+## 已生成的示例截图
+
+`week1_home.png`、`week1_profile.png`、`week1_match.png`、`week1_competition.png`
+已经用零依赖版 App + 演示数据截好，可直接缩图放进周报；如果要换真实数据，重新截同名覆盖即可。
+
 要求：
 
 - 不要露出姓名、学号、手机号；
