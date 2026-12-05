@@ -222,7 +222,11 @@ header{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.93);backdrop
 .top{display:flex;align-items:center;gap:24px;height:64px}
 .logo{font-weight:800;font-size:19px;letter-spacing:.3px}.logo span{color:var(--accent)}
 nav{display:flex;gap:18px;flex-wrap:wrap}nav a{color:var(--muted);font-weight:600;font-size:14px}
-nav a:hover{color:var(--accent)}
+nav a:hover{color:var(--accent)}nav a.active{color:var(--accent)}
+.profile-link{margin-left:auto;font-size:13px;color:var(--muted);border:1px solid var(--line);padding:6px 12px;border-radius:999px;background:#fff;font-weight:600}
+.profile-link:hover,.profile-link.active{color:var(--accent);border-color:#bfdbfe;background:#eff6ff}
+.page{display:none;padding:34px 0 8px}.page.active{display:block}
+.page-title{font-size:28px;margin:0 0 6px;line-height:1.25}
 .hero{padding:34px 0 10px}.hero h1{margin:0 0 8px;font-size:30px;line-height:1.25}.hero p{margin:0;color:var(--muted);max-width:760px}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:22px 0 8px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
@@ -263,19 +267,15 @@ footer{color:var(--muted);font-size:12.5px;padding:26px 0 40px}
 <header><div class="wrap top">
   <div class="logo">🧩 组队<span>吧</span></div>
   <nav>
-    <a href="#home">首页</a><a href="#students">学生档案</a><a href="#projects">发布项目</a>
-    <a href="#match">智能组队</a><a href="#competitions">竞赛资料库</a>
+    <a href="#match" data-page="match">寻找组队</a>
+    <a href="#projects" data-page="projects">发布项目</a>
+    <a href="#competitions" data-page="competitions">竞赛资料库</a>
   </nav>
+  <a class="profile-link" href="#students" data-page="students">学生档案</a>
 </div></header>
 
 <main class="wrap">
-  <div class="hero" id="home">
-    <h1>把“找队友”变成一道团队组合题</h1>
-    <p>不是推荐最像项目的人，而是从团队整体出发，补齐技能、角色和时间。填档案、发项目、看方案。</p>
-    <div class="stats" id="stats"></div>
-  </div>
-
-  <section id="students">
+  <section id="students" class="page">
     <h2>学生档案</h2>
     <p class="sub">技能、兴趣、经历、时间，决定你被怎么匹配。</p>
     <div class="grid">
@@ -299,7 +299,7 @@ footer{color:var(--muted);font-size:12.5px;padding:26px 0 40px}
     </div>
   </section>
 
-  <section id="projects">
+  <section id="projects" class="page">
     <h2>发布项目</h2>
     <p class="sub">写清“缺什么”，系统才知道该补谁。</p>
     <div class="grid">
@@ -322,9 +322,9 @@ footer{color:var(--muted);font-size:12.5px;padding:26px 0 40px}
     </div>
   </section>
 
-  <section id="match">
-    <h2>智能组队</h2>
-    <p class="sub">先按个人匹配筛候选，再枚举团队组合；对比“个人前 N 名”，看组合优化补了什么。</p>
+  <section id="match" class="page active">
+    <h1 class="page-title">寻找组队</h1>
+    <p class="sub">选一个项目，系统从团队整体出发：先筛候选，再枚举组合，给你 3 套可解释的方案。</p>
     <div class="card">
       <div class="row">
         <div><label>选择项目</label><select id="match-project"></select></div>
@@ -335,7 +335,7 @@ footer{color:var(--muted);font-size:12.5px;padding:26px 0 40px}
     <div id="match-result"></div>
   </section>
 
-  <section id="competitions">
+  <section id="competitions" class="page">
     <h2>竞赛资料库</h2>
     <p class="sub">比赛简介、时间节点、所需知识、推荐书籍。</p>
     <div id="competition-list"></div>
@@ -458,6 +458,18 @@ async function runMatch() {
   } catch (e) { $("#match-hint").textContent = "失败：" + e.message; }
 }
 
+function showPage(name, scroll = true) {
+  const pages = ["match", "projects", "competitions", "students"];
+  if (!pages.includes(name)) name = "match";
+  document.querySelectorAll("main > section.page").forEach(el => {
+    el.classList.toggle("active", el.id === name);
+  });
+  document.querySelectorAll("[data-page]").forEach(link => {
+    link.classList.toggle("active", link.dataset.page === name);
+  });
+  if (scroll) window.scrollTo({top: 0, behavior: "smooth"});
+}
+
 async function load() {
   STATE = await api("/api/state");
   fillSelect($("#skill-options"), STATE.options.skills);
@@ -467,25 +479,27 @@ async function load() {
   fillSelect($("#core-options"), STATE.options.skills);
   fillSelect($("#bonus-options"), STATE.options.skills);
   fillSelect($("#project-role-options"), STATE.options.roles);
-  renderStats(); renderStudents(); renderProjects(); renderCompetitions(); renderMatchSelect();
+  renderStudents(); renderProjects(); renderCompetitions(); renderMatchSelect();
+
   const params = new URLSearchParams(location.search);
+  const initial = params.get("page") || location.hash.replace("#", "") || "match";
+  showPage(initial, false);
+
   const preset = params.get("project");
-  const flat = params.get("flat");
-  if (flat) {
-    const keep = flat === "1" ? "match" : flat;
-    document.querySelector("header").style.display = "none";
-    document.querySelector(".hero").style.display = "none";
-    document.querySelectorAll("main > section").forEach(el => {
-      if (el.id !== keep) el.style.display = "none";
-    });
-    document.querySelector("footer").style.display = "none";
-  }
   if (preset) {
     $("#match-project").value = preset;
+    showPage("match", false);
     await runMatch();
-    if (!flat) document.getElementById("match").scrollIntoView();
   }
 }
+
+document.querySelectorAll("[data-page]").forEach(link => {
+  link.addEventListener("click", (e) => {
+    e.preventDefault();
+    showPage(link.dataset.page);
+    history.replaceState(null, "", "#" + link.dataset.page);
+  });
+});
 
 $("#student-form").addEventListener("submit", async (e) => {
   e.preventDefault();
