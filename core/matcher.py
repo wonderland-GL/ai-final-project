@@ -222,6 +222,27 @@ class MatchingEngine:
             "valid": coverage >= 0.5 and contribution >= 1.0,
         }
 
+    def baseline_team(self, project: Project) -> TeamResult:
+        """对照组：直接取个人分前 N 名，不做团队组合。"""
+        ranked = self.candidate_scores(project)
+        ranked_by_id = {item["student"].id: item for item in ranked}
+        team = [item["student"] for item in ranked[:project.team_size]]
+        evaluated = self._team_score(team, project, ranked_by_id)
+        reasons = ["直接取个人分前 N 名，没有考虑团队组合"]
+        if evaluated["missing_skills"]:
+            reasons.append("缺：" + "、".join(evaluated["missing_skills"]))
+        return TeamResult(
+            members=sorted(team, key=lambda m: -ranked_by_id[m.id]["score"]),
+            score=evaluated["score"],
+            breakdown=evaluated["breakdown"],
+            covered_skills=evaluated["covered_skills"],
+            missing_skills=evaluated["missing_skills"],
+            covered_roles=evaluated["covered_roles"],
+            common_slots=evaluated["common_slots"],
+            reasons=reasons,
+            valid=evaluated["valid"],
+        )
+
     def match_team(self, project: Project, top_k: int = 3) -> list[TeamResult]:
         ranked = self.candidate_scores(project)
         pool = self._candidate_pool(project, ranked)

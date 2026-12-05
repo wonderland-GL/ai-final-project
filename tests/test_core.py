@@ -117,6 +117,10 @@ class TestMatcher(Base):
         self.assertIn("团队互补", best.breakdown)
         self.assertTrue(best.covered_skills)
 
+        baseline = self.engine.baseline_team(project)
+        self.assertEqual(len(baseline.members), project.team_size)
+        self.assertTrue(baseline.reasons)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

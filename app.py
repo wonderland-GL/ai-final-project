@@ -296,10 +296,12 @@ elif page == "智能组队":
         engine = MatchingEngine(students, projects, list(competitions.values()))
         candidates = engine.candidate_scores(project)
         teams = engine.match_team(project, top_k=3)
+        baseline = engine.baseline_team(project)
         st.session_state["match_results"] = {
             "project_id": project.id,
             "candidates": candidates[:10],
             "teams": teams,
+            "baseline": baseline,
         }
 
     state = st.session_state.get("match_results")
@@ -326,6 +328,38 @@ elif page == "智能组队":
 
         st.markdown("### 推荐团队")
         st.caption("每套方案都按“团队整体”打分；个人分最高的几个人不一定是最优组合。")
+
+        baseline = state.get("baseline")
+        best = state["teams"][0] if state["teams"] else None
+        if baseline and best:
+            with st.container(border=True):
+                st.markdown("#### 为什么不是“个人分前 N 名”？")
+                st.dataframe(
+                    [
+                        {
+                            "方案": "直接取个人分前 N 名",
+                            "团队分": round(baseline.score, 3),
+                            "技能覆盖": f"{baseline.breakdown['技能覆盖']:.0%}",
+                            "角色完整": f"{baseline.breakdown['角色完整']:.0%}",
+                            "成员贡献": f"{baseline.breakdown['成员贡献']:.0%}",
+                            "缺失技能": "、".join(baseline.missing_skills) or "无",
+                        },
+                        {
+                            "方案": "组合优化（推荐）",
+                            "团队分": round(best.score, 3),
+                            "技能覆盖": f"{best.breakdown['技能覆盖']:.0%}",
+                            "角色完整": f"{best.breakdown['角色完整']:.0%}",
+                            "成员贡献": f"{best.breakdown['成员贡献']:.0%}",
+                            "缺失技能": "、".join(best.missing_skills) or "无",
+                        },
+                    ],
+                    use_container_width=True, hide_index=True,
+                )
+                if best.breakdown["技能覆盖"] > baseline.breakdown["技能覆盖"]:
+                    st.success("组合优化用更完整的技能覆盖，换掉了“个人分高但不补位”的人。")
+                else:
+                    st.info("这套项目里两种方式覆盖相同，但组合优化仍然保证了角色和时间匹配。")
+
         for index, team in enumerate(state["teams"], 1):
             with st.container(border=True):
                 head_left, head_right = st.columns([3, 1])
