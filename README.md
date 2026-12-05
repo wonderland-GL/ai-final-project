@@ -15,13 +15,25 @@
 
 ## 第一周 MVP 已包含
 
-- 可运行 Streamlit 应用（6 个页面）；
+- **两个可运行入口**：Streamlit 版（6 个页面）与零依赖版（标准库 HTTP，功能对齐）；
 - 12 名学生、5 个项目、6 个竞赛的演示数据；
 - SQLite 持久化（`data/teamup.db`，已 gitignore）；
-- 团队级组合优化 + 缺口分析 + 方案保存；
+- 团队级组合优化 + 个人前 N 对照组 + 缺口分析 + 方案保存；
 - 10 个核心单元测试。
 
 ## 运行
+
+### 方式 A：零依赖版（推荐先看效果）
+
+不用安装任何第三方包，Python 标准库直接起服务：
+
+```powershell
+python standalone_app.py
+```
+
+打开 <http://127.0.0.1:8765>。Windows 也可以双击 `start_standalone.bat`。
+
+### 方式 B：Streamlit 版（最终版）
 
 ```powershell
 python -m venv .venv
@@ -37,6 +49,8 @@ streamlit run app.py
 ```text
 teamup/
 ├─ app.py                 # Streamlit 界面
+├─ standalone_app.py      # 零依赖版（标准库 HTTP + 单页界面）
+├─ start_standalone.bat   # 双击启动零依赖版
 ├─ core/
 │  ├─ models.py           # 学生/项目/竞赛/团队结果
 │  ├─ text.py             # 中文二元组 + TF-IDF 余弦
