@@ -147,7 +147,7 @@ def add_cover_meta(doc):
     p = doc.add_paragraph(style="Meta")
     p.add_run("项目：AI 创意孵化与人才匹配　｜　周次：第 14 周　｜　本周范围：发布竞赛招募、寻找竞赛队友")
     p2 = doc.add_paragraph(style="Meta")
-    p2.add_run("姓名：____________　　学号：____________　　日期：2026 年 12 月 ____ 日")
+    p2.add_run("成员：________、________　｜　学号：________、________　｜　2026-12-__")
 
 
 def add_callout(doc, label, text, fill="EAF2FF", border="BFDBFE"):
