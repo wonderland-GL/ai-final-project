@@ -378,53 +378,37 @@ def build():
     doc.add_heading("一、创意构思来源", level=1)
     doc.add_heading("1. 一条校园墙帖子", level=2)
     add_body(doc,
-             "周一晚上，我在学校校园墙“镜月湖畔”看到一条招募帖：发帖人想做一个校园二手循环小程序，"
-             "缺前端、后端和内容，要求每周至少 8 小时，周三晚能线下讨论。帖子下面很快有二十多条回复，"
-             "但真正能对上角色的不多：有人说“我会 Python”，有人问“还缺人吗”，也有人直接发简历。"
-             "发帖人反复解释：“我们不是缺写代码的，是缺一个能长期做内容的人。”")
+             "9 月 12 日晚上，我在学校校园墙“镜月湖畔”看到一条招募帖：“华为杯研究生数学建模竞赛"
+             "有没有想参加的，一起组队。希望是数统学院内部的研究生一起。”截图显示浏览 1561 次、"
+             "发布时间 21:34。")
     add_body(doc,
-             "第二天我又翻了几个帖子，发现同样的场景反复出现：发起人不知道缺谁，学生不知道要投多少时间。"
-             "“发帖—加好友—聊两句—不合适”成了常态。")
+             "帖子把范围限定在数统学院内部。但数学建模通常要建模、编程、论文写作三类角色，单一学院内部"
+             "不一定能同时凑齐；浏览的人多，真正能对上角色、又愿意投入时间的人未必多。")
 
-    # 帖子还原
-    post = doc.add_table(rows=1, cols=1)
-    post.alignment = WD_TABLE_ALIGNMENT.CENTER
-    post.autofit = False
-    post.columns[0].width = Cm(15.2)
-    cell = post.cell(0, 0)
-    cell.width = Cm(15.2)
-    shade_cell(cell, "F8FAFC")
-    set_cell_margins(cell, 90, 130, 90, 130)
-    set_table_borders(post, "E2E8F0", 4)
-    p = cell.paragraphs[0]
+    # 真实帖子截图
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_before = Pt(2)
     p.paragraph_format.space_after = Pt(2)
-    r = p.add_run("校园墙帖子（文字还原）")
-    set_run_font(r, 9.0, True, MUTED, east_font="微软雅黑")
-    p2 = cell.add_paragraph()
-    p2.paragraph_format.space_after = Pt(1)
-    r = p2.add_run("【组队】校园二手循环小程序")
-    set_run_font(r, 9.5, True, INK)
-    p3 = cell.add_paragraph()
-    p3.paragraph_format.space_after = Pt(1)
-    r = p3.add_run("缺：前端 1 人、后端 1 人、内容 1 人；每周至少 8 小时，周三晚能线下讨论，能坚持四周。")
-    set_run_font(r, 9.2, False, INK)
-    p4 = cell.add_paragraph()
-    p4.paragraph_format.space_after = Pt(0)
-    r = p4.add_run("（为保护隐私，文字有删改）")
-    set_run_font(r, 8.5, False, MUTED, italic=True)
-    doc.add_paragraph(style="TinyGap")
+    p.paragraph_format.keep_with_next = True
+    p.add_run().add_picture(str(ASSETS / "post_math.png"), width=Cm(14.8))
+    cap = doc.add_paragraph(style="Report Caption")
+    cap.add_run("帖子截图（头像/昵称已打码）")
 
     doc.add_heading("2. 从“找相似的人”到“组合一个团队”", level=2)
     add_body(doc,
              "现有校园组队大多按“同专业、同技能、同兴趣”推荐，结果往往是几个都会 Python 的人凑在一起，"
-             "缺设计、缺内容、缺路演。真正缺的不是“最像项目的人”，而是“能补位的人”。")
+             "缺设计、缺内容、缺路演。这条帖子就是例子：限定数统学院内部，把可能更擅长编程或写作的外院"
+             "同学挡在外面。真正缺的不是“最像项目的人”，而是“能补位的人”。")
     add_body(doc, "于是我把问题改成：给定一个项目所需的技能、角色和每周时间，能不能从候选人里组合出一支覆盖最完整的团队？这带来三个产品判断：")
     add_bullet(doc, "• 项目必须结构化：核心技能、加分技能、角色、人数、每周时间、截止日期；")
     add_bullet(doc, "• 学生必须能表达投入：每周小时、空闲时段、偏好角色；")
     add_bullet(doc, "• 结果必须可解释：谁补了什么、还缺什么、为什么不是个人分前几名。")
 
     doc.add_heading("3. 一段需求对话（情境还原，非逐字记录）", level=2)
-    add_dialogue(doc, "我", "我在镜月湖畔看到一条组队帖，下面几十条回复，发帖人还是没凑齐人。")
+    add_dialogue(doc, "我", "我在镜月湖畔看到一条华为杯数模组队帖，浏览 1561 次，但发帖人限定数统学院内部。")
+    add_dialogue(doc, "AI", "他们缺的是人，还是缺判断谁合适的方法？")
+    add_dialogue(doc, "我", "都缺。数模要建模、编程、写作，单一学院不一定凑齐；学生也不知道每周要投多少时间。")
     add_dialogue(doc, "AI", "那第一周不要做“人才库”，先做两个动作：把项目缺什么写清楚，把项目要多少时间摆出来。")
     add_dialogue(doc, "我", "先做“发布项目”和“寻找组队”，匹配藏在寻找组队里面。")
     add_dialogue(doc, "AI", "同意，第一周只验收这两个入口。")
