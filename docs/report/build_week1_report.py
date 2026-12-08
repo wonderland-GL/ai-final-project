@@ -228,7 +228,7 @@ def add_dialogue(doc, speaker, text):
     set_run_font(r2, 10.0, False, INK)
 
 
-def add_figure(doc, filename, caption, width=6.8):
+def add_figure(doc, filename, caption, width=6.0):
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.space_before = Pt(3)
@@ -417,9 +417,6 @@ def build():
     add_body(doc,
              "我在高中阶段学过 Python，能读懂基础代码；我们两人一起做需求定义、页面验收和问题定位，"
              "具体实现借助 AI 完成，遇到问题共同讨论。")
-    add_body(doc,
-             "验收标准两条：发布招募需写清竞赛名称、缺失角色、人数、每周时间和截止；寻找队友需列出全部"
-             "在招竞赛，并保证方案只属于当前竞赛。")
     add_table(
         doc,
         "表 1  第一周功能设计",
@@ -439,17 +436,22 @@ def build():
 
     doc.add_heading("2. AI 辅助开发记录", level=2)
     add_body(doc,
-             "我们先让 AI 把“发布竞赛招募”拆成页面字段和本地数据表，再让它调整“已加入”标签与退出按钮；"
-             "关键交互截图将在 PPT 的 AI 辅助页展示。")
+             "我们让 AI 拆过发布招募字段，也让它调整过导航和按钮。例如，我们提出“学生档案放右上角、"
+             "首页只保留寻找组队”，AI 返回了修改结果。")
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_before = Pt(2)
+    p.paragraph_format.space_after = Pt(2)
+    p.paragraph_format.keep_with_next = True
+    p.add_run().add_picture(str(ASSETS / "ai_chat_crop.png"), width=Cm(14.0))
+    cap = doc.add_paragraph(style="Report Caption")
+    cap.add_run("AI 交互截图：提出首页调整需求，AI 返回修改结果")
 
     doc.add_heading("3. 技术路线与结构", level=2)
     add_body(doc,
              "实现采用 Python + Streamlit 搭建界面，SQLite 保存本地数据，不依赖外部服务；界面和数据部分"
              "查阅 Streamlit、Python 官方文档与开源示例。匹配部分没有调用大模型：先对学生的技能、兴趣、"
              "时间和角色做个人评分，再通过候选池与组合枚举生成团队，并以“个人分前 N 名”作为对照组。")
-    add_bullet(doc, "• 页面层：发布竞赛招募、寻找竞赛队友；")
-    add_bullet(doc, "• 匹配层：个人评分、候选池、团队组合、前 N 对照；")
-    add_bullet(doc, "• 数据层：SQLite 本地存储，记录学生、竞赛与加入状态。")
 
     doc.add_heading("4. 发布竞赛招募：把“缺什么角色”写清楚", level=2)
     add_body(doc,
@@ -519,8 +521,7 @@ def build():
              "AI 能显著提高实现速度，但它不会自动理解需求边界；需求不清时，它会生成不存在的接口或字段。"
              "只有通过测试和实际点击，才能把这些问题暴露并修正。")
     add_body(doc,
-             "团队级匹配的价值体现在数据中：个人分前 N 名不一定覆盖最需要的角色，组合优化能补上缺口。"
-             "下一步补充到 20 名学生、10 个竞赛招募。")
+             "团队级匹配能补上角色缺口；下一步补充到 20 名学生、10 个竞赛招募。")
 
     # 让 Word 打开时刷新页码字段
     settings = doc.settings.element
