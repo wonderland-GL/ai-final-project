@@ -59,7 +59,7 @@ def set_style_font(style, size, bold=False, color=INK,
     rfonts.set(qn("w:hAnsi"), ascii_font)
 
 
-def set_paragraph_spacing(p_format, before=0, after=2, line=1.3):
+def set_paragraph_spacing(p_format, before=0, after=2, line=1.25):
     p_format.space_before = Pt(before)
     p_format.space_after = Pt(after)
     p_format.line_spacing = line
@@ -228,7 +228,7 @@ def add_dialogue(doc, speaker, text):
     set_run_font(r2, 10.0, False, INK)
 
 
-def add_figure(doc, filename, caption, width=7.0):
+def add_figure(doc, filename, caption, width=7.2):
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.space_before = Pt(3)
@@ -254,10 +254,10 @@ def build():
 
     styles = doc.styles
     normal = styles["Normal"]
-    set_style_font(normal, 10.2, False, INK)
+    set_style_font(normal, 10.0, False, INK)
     normal.paragraph_format.space_before = Pt(0)
     normal.paragraph_format.space_after = Pt(2)
-    normal.paragraph_format.line_spacing = 1.3
+    normal.paragraph_format.line_spacing = 1.25
 
     body_style = styles.add_style("Report Body", WD_STYLE_TYPE.PARAGRAPH)
     body_style.base_style = normal
@@ -291,14 +291,14 @@ def build():
     tiny.font.size = Pt(2)
 
     heading1 = styles["Heading 1"]
-    set_style_font(heading1, 13.5, True, NAVY, east_font="微软雅黑")
-    heading1.paragraph_format.space_before = Pt(9)
+    set_style_font(heading1, 13, True, NAVY, east_font="微软雅黑")
+    heading1.paragraph_format.space_before = Pt(8)
     heading1.paragraph_format.space_after = Pt(3)
     heading1.paragraph_format.keep_with_next = True
 
     heading2 = styles["Heading 2"]
-    set_style_font(heading2, 11, True, BLUE, east_font="微软雅黑")
-    heading2.paragraph_format.space_before = Pt(5)
+    set_style_font(heading2, 10.8, True, BLUE, east_font="微软雅黑")
+    heading2.paragraph_format.space_before = Pt(4)
     heading2.paragraph_format.space_after = Pt(1)
     heading2.paragraph_format.keep_with_next = True
 
@@ -418,24 +418,9 @@ def build():
     add_body(doc,
              "我先给 AI 一段自然语言描述，让它拆页面和数据表；第一版拆得太全，出现了档案、竞赛库、看板等一堆页面。"
              "我随后做减法：第一周只保留两个功能，其他只作为支撑字段。")
-    add_dialogue(doc, "我", "我先给你一段文字，你帮我拆页面和数据表。")
-    add_dialogue(doc, "AI", "可以，但先定第一周不做什么。")
-    add_dialogue(doc, "我", "不做聊天、权限、登录，先本地单机，把闭环跑通。")
-
-    add_table(
-        doc,
-        "表 1  第一周两个功能的验收标准",
-        ["功能", "关键输入", "输出与验收"],
-        [
-            ("发布项目",
-             "标题、类型、简介、核心技能、加分技能、角色、人数、每周时间、截止日期",
-             "项目卡片进入“寻找组队”；必填校验；核心技能至少 1 个；卡片直接显示每周时间"),
-            ("寻找组队",
-             "当前学生、全部在招项目、加入/退出",
-             "项目列表；3 套团队方案；覆盖/缺口解释；方案只属于当前项目"),
-        ],
-        [2.7, 6.8, 7.1],
-    )
+    add_body(doc,
+             "验收标准只有两条：发布项目必须写清核心技能、角色、人数、每周时间和截止；寻找组队必须列出全部"
+             "在招项目、显示每周时间，并让方案只属于当前项目。")
 
     doc.add_heading("2. 技术选型与结构", level=2)
     add_body(doc,
@@ -458,7 +443,6 @@ def build():
     add_body(doc,
              "列表展示全部在招项目，每个都标“需要 X 小时/周”，用“我是谁”确定当前学生。"
              "学生可加入、暂不、退出；加入记录写入 SQLite，重复加入不重复计数。")
-    add_figure(doc, "fig2_crop.png", "图 2  寻找组队：全部项目、每周时间、加入/暂不/查看方案")
     add_body(doc, "点“查看组队方案”进入独立页面，只显示当前项目的方案。匹配分三步：")
     add_bullet(doc, "• 个人分：语义 35% + 技能 30% + 兴趣 10% + 时间 15% + 角色 10%；")
     add_bullet(doc, "• 候选池：个人分前 8 + 每个核心技能代表 + 角色代表，最多 22 人；")
@@ -466,7 +450,7 @@ def build():
     add_body(doc,
              "同时保留“个人分前 N 名”对照组。演示项目里，二手循环的组合优化覆盖率 100%，个人前 N 只有 80%，"
              "这是团队级匹配和简单相似推荐的区别。")
-    add_figure(doc, "fig3_crop.png", "图 3  组队结果：个人前 N 对照 + 团队覆盖/缺口解释")
+    add_figure(doc, "fig3_crop.png", "图 2  组队结果：个人前 N 对照 + 团队覆盖/缺口解释")
 
     doc.add_heading("5. 测试与交付", level=2)
     add_body(doc,
@@ -479,7 +463,7 @@ def build():
     doc.paragraphs[-1].paragraph_format.keep_with_next = True
     add_table(
         doc,
-        "表 2  第一周主要问题与修复",
+        "表 1  第一周主要问题与修复",
         ["问题", "原因", "修复"],
         [
             ("档案与主功能混排",
