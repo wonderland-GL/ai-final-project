@@ -31,6 +31,12 @@ uploads/
 *.db
 *.log
 
+# ---------------- Windows 打包 ----------------
+build_app/
+build_exe/
+dist_app/
+dist_exe/
+
 # ---------------- 渲染预览 ----------------
 docs/**/preview*/
 docs/**/*.pdf
