@@ -29,8 +29,8 @@ class Base(unittest.TestCase):
         cls.competitions = store.list_competitions(DB)
         cls.engine = MatchingEngine(cls.students, cls.projects, cls.competitions)
         cls.math_project = next(p for p in cls.projects if "数学建模" in p.title)
-        cls.secondhand_project = next(p for p in cls.projects if "二手" in p.title)
-        cls.canteen_project = next(p for p in cls.projects if "食堂" in p.title)
+        cls.internet_project = next(p for p in cls.projects if "互联网+" in p.title)
+        cls.cssc_project = next(p for p in cls.projects if "计算机设计" in p.title)
 
     @classmethod
     def tearDownClass(cls):
@@ -113,7 +113,7 @@ class TestMatcher(Base):
         self.assertTrue(best.reasons)
 
     def test_team_not_just_similar_people(self):
-        project = self.secondhand_project
+        project = self.internet_project
         teams = self.engine.match_team(project, top_k=3)
         best = teams[0]
         names = {member.name for member in best.members}
@@ -122,7 +122,7 @@ class TestMatcher(Base):
         self.assertGreaterEqual(len(majors), 2)
 
     def test_team_result_fields(self):
-        project = self.canteen_project
+        project = self.cssc_project
         best = self.engine.match_team(project, top_k=1)[0]
         self.assertIn("技能覆盖", best.breakdown)
         self.assertIn("团队互补", best.breakdown)

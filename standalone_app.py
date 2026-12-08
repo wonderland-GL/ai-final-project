@@ -95,7 +95,7 @@ def run_match(project_id: int) -> dict:
     competitions = store.list_competitions()
     project = next((item for item in projects if item.id == project_id), None)
     if project is None:
-        raise ValueError("项目不存在")
+        raise ValueError("竞赛招募不存在")
     preferred = {
         item["student_id"]
         for item in store.list_applications()
@@ -206,7 +206,7 @@ class Handler(BaseHTTPRequestHandler):
                 project_id = int(payload["project_id"])
                 student_id = int(payload["student_id"])
                 if not any(item.id == project_id for item in store.list_projects()):
-                    raise ValueError("项目不存在")
+                    raise ValueError("竞赛招募不存在")
                 if not any(item.id == student_id for item in store.list_students()):
                     raise ValueError("学生不存在")
                 added = store.join_project(project_id, student_id)
@@ -232,7 +232,7 @@ HTML = r"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>组队吧 · 校园创新项目</title>
+<title>组队吧 · 校园竞赛组队</title>
 <style>
 :root{--ink:#16233b;--muted:#64748b;--line:#dbe3ef;--bg:#f5f7fb;--card:#fff;--accent:#2563eb;--accent2:#0ea5a6;--warn:#b45309;--ok:#15803d}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}
@@ -296,8 +296,8 @@ footer{color:var(--muted);font-size:12.5px;padding:26px 0 40px}
 <header><div class="wrap top">
   <div class="logo">🧩 组队<span>吧</span></div>
   <nav>
-    <a href="#match" data-page="match">寻找组队</a>
-    <a href="#projects" data-page="projects">发布项目</a>
+    <a href="#match" data-page="match">寻找竞赛队友</a>
+    <a href="#projects" data-page="projects">发布竞赛招募</a>
     <a href="#competitions" data-page="competitions">竞赛资料库</a>
   </nav>
   <a class="profile-link" href="#students" data-page="students">学生档案</a>
@@ -329,45 +329,45 @@ footer{color:var(--muted);font-size:12.5px;padding:26px 0 40px}
   </section>
 
   <section id="projects" class="page">
-    <h2>发布项目</h2>
-    <p class="sub">写清“缺什么”，系统才知道该补谁。</p>
+    <h2>发布竞赛招募</h2>
+    <p class="sub">写清“缺什么角色、每周多少时间”，系统才知道该补谁。</p>
     <div class="grid">
       <div class="card">
-        <h3>新项目</h3>
+        <h3>新竞赛招募</h3>
         <form id="project-form">
-          <div class="row"><div><label>标题</label><input name="title" required></div><div><label>类型</label><select name="ptype"><option>创意</option><option>竞赛</option><option>科研</option></select></div></div>
-          <label>项目简介</label><textarea name="description" required></textarea>
+          <div class="row"><div><label>竞赛名称</label><input name="title" required></div><div><label>类型（第一周仅竞赛）</label><select name="ptype"><option selected>竞赛</option></select></div></div>
+          <label>竞赛简介与目标</label><textarea name="description" required></textarea>
           <div class="row"><div><label>核心技能（缺了做不成）</label><select name="core_skills" multiple size="5" id="core-options" required></select></div><div><label>加分技能</label><select name="bonus_skills" multiple size="5" id="bonus-options"></select></div></div>
           <div class="row"><div><label>需要角色</label><select name="roles" multiple size="5" id="project-role-options"></select></div><div><label>关联竞赛</label><select name="competition_id" id="competition-options"><option value="">不关联</option></select></div></div>
-          <div class="row3"><div><label>人数</label><input name="team_size" type="number" min="2" max="6" value="4"></div><div><label>每周小时</label><input name="hours" type="number" min="2" max="20" value="8"></div><div><label>截止</label><input name="deadline" value="2026-01-31"></div></div>
+          <div class="row3"><div><label>人数</label><input name="team_size" type="number" min="2" max="6" value="3"></div><div><label>每周小时</label><input name="hours" type="number" min="2" max="20" value="8"></div><div><label>截止</label><input name="deadline" value="2026-03-31"></div></div>
           <label>发起人</label><input name="creator">
-          <div class="actions"><button type="submit">发布项目</button></div>
+          <div class="actions"><button type="submit">发布招募</button></div>
         </form>
       </div>
       <div class="card">
-        <h3>在招项目</h3>
+        <h3>在招竞赛</h3>
         <div id="project-list" class="meta">加载中…</div>
       </div>
     </div>
   </section>
 
   <section id="match" class="page active">
-    <h1 class="page-title">寻找组队</h1>
-    <p class="sub">下面是全部在招项目，标了每周需要的时间。先选“我是谁”，再决定加入或暂不。</p>
+    <h1 class="page-title">寻找竞赛队友</h1>
+    <p class="sub">下面是全部在招竞赛，标了每周需要的时间。先选“我是谁”，再决定加入或暂不。</p>
 
     <div class="card" style="margin-bottom:12px">
       <div class="row">
         <div><label>我是谁</label><select id="current-student"></select></div>
         <div style="display:flex;align-items:flex-end"><button class="ghost" id="restore-skipped">恢复已跳过</button></div>
       </div>
-      <div class="meta" id="join-hint">加入会记录到项目；暂不只会从你的列表里隐藏。</div>
+      <div class="meta" id="join-hint">加入会记录到竞赛；暂不只会从你的列表里隐藏。</div>
     </div>
 
     <div id="join-projects"></div>
   </section>
 
   <section id="project-match" class="page">
-    <a class="back-btn" href="#match" data-page="match">← 返回寻找组队</a>
+    <a class="back-btn" href="#match" data-page="match">← 返回寻找竞赛队友</a>
     <h1 class="page-title" id="pm-title">组队方案</h1>
     <div class="meta" id="pm-meta"></div>
     <div id="pm-result"></div>
@@ -406,7 +406,7 @@ function renderStats() {
   const c = STATE.counts;
   $("#stats").innerHTML = `
     <div class="stat"><b>${c.students}</b><span>学生档案</span></div>
-    <div class="stat"><b>${c.projects}</b><span>在招项目</span></div>
+    <div class="stat"><b>${c.projects}</b><span>在招竞赛</span></div>
     <div class="stat"><b>${c.competitions}</b><span>竞赛资料</span></div>
     <div class="stat"><b>组合</b><span>团队级匹配</span></div>`;
 }
@@ -418,14 +418,14 @@ function renderStudents() {
 }
 
 function renderProjects() {
-  if (!STATE.projects.length) { $("#project-list").textContent = "还没有项目。"; return; }
+  if (!STATE.projects.length) { $("#project-list").textContent = "还没有竞赛招募。"; return; }
   $("#project-list").innerHTML = STATE.projects.map(p => `
     <div style="padding:10px 0;border-bottom:1px solid var(--line)">
       <b>${esc(p.title)}</b> <span class="tag gray">${esc(p.ptype)}</span>
       <div class="meta">${esc(p.description).slice(0,90)}…</div>
       <div class="tags">${p.core_skills.map(k=>`<span class="tag">${esc(k)}</span>`).join("")}</div>
       <div class="meta">${p.team_size} 人 · ${p.hours}h/周 · 截止 ${esc(p.deadline)}</div>
-      <button class="small ghost" onclick="goMatch(${p.id})">去组队</button>
+      <button class="small ghost" onclick="goMatch(${p.id})">看组队</button>
     </div>`).join("");
 }
 
@@ -475,7 +475,7 @@ function renderJoinProjects() {
   const list = STATE.projects.filter(p => !skipped.has(p.id));
 
   if (!list.length) {
-    $("#join-projects").innerHTML = `<div class="notice">所有项目都被你“暂不”了，点上面的“恢复已跳过”。</div>`;
+    $("#join-projects").innerHTML = `<div class="notice">所有竞赛都被你“暂不”了，点上面的“恢复已跳过”。</div>`;
     return;
   }
 
@@ -494,7 +494,7 @@ function renderJoinProjects() {
         ${isJoined
           ? `<button class="ghost" onclick="matchFor(${p.id})">查看组队方案</button>
              <button class="danger" onclick="leaveProject(${p.id}, this)">退出</button>`
-          : `<button onclick="joinProject(${p.id})">加入项目</button>
+          : `<button onclick="joinProject(${p.id})">加入竞赛</button>
              <button class="ghost" onclick="skipProject(${p.id})">暂不</button>
              <button class="ghost" onclick="matchFor(${p.id})">查看组队方案</button>`}
       </div>
@@ -508,7 +508,7 @@ async function joinProject(id) {
   try {
     const result = await api("/api/join", {project_id: id, student_id: sid});
     await load();
-    alert(result.added ? "已加入项目" : "你已经加入过了");
+    alert(result.added ? "已加入竞赛" : "你已经加入过了");
   } catch (e) { alert("加入失败：" + e.message); }
 }
 
@@ -519,7 +519,7 @@ async function leaveProject(id, button) {
   try {
     await api("/api/leave", {project_id: id, student_id: sid});
     await load();
-    alert("已退出项目");
+    alert("已退出竞赛");
   } catch (e) {
     if (button) { button.disabled = false; button.textContent = "退出"; }
     alert("退出失败：" + e.message);
@@ -580,7 +580,7 @@ function matchHTML(data) {
       <tr><td>直接取个人分前 N 名</td><td>${b.score.toFixed(3)}</td><td>${Math.round(b.breakdown["技能覆盖"]*100)}%</td><td>${Math.round(b.breakdown["角色完整"]*100)}%</td><td>${Math.round(b.breakdown["成员贡献"]*100)}%</td></tr>
       <tr><td><b>组合优化（推荐）</b></td><td><b>${best.score.toFixed(3)}</b></td><td><b>${Math.round(best.breakdown["技能覆盖"]*100)}%</b></td><td>${Math.round(best.breakdown["角色完整"]*100)}%</td><td>${Math.round(best.breakdown["成员贡献"]*100)}%</td></tr>
     </tbody></table>
-    ${best.breakdown["技能覆盖"] > b.breakdown["技能覆盖"] ? `<div class="okbox">组合优化用更完整的技能覆盖，换掉了“个人分高但不补位”的人。</div>` : `<div class="notice">这个项目两种方式覆盖相同，组合优化仍然保证角色和时间匹配。</div>`}
+    ${best.breakdown["技能覆盖"] > b.breakdown["技能覆盖"] ? `<div class="okbox">组合优化用更完整的技能覆盖，换掉了“个人分高但不补位”的人。</div>` : `<div class="notice">这个竞赛两种方式覆盖相同，组合优化仍然保证角色和时间匹配。</div>`}
   </div>`;
   return cmp + data.teams.map((t,i)=>teamCard(t,i+1)).join("");
 }
@@ -667,7 +667,7 @@ $("#project-form").addEventListener("submit", async (e) => {
     hours:Number(f.elements.hours.value), deadline:f.elements.deadline.value,
     competition_id:f.elements.competition_id.value, creator:f.elements.creator.value,
   };
-  try { await api("/api/project", payload); f.reset(); await load(); alert("项目已发布"); }
+  try { await api("/api/project", payload); f.reset(); await load(); alert("招募已发布"); }
   catch (err) { alert("发布失败：" + err.message); }
 });
 
