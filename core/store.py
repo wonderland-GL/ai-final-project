@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
+import sys
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
@@ -12,7 +14,11 @@ from typing import Iterator
 from .models import Competition, Project, Student
 
 ROOT = Path(__file__).resolve().parents[1]
-DB_PATH = ROOT / "data" / "teamup.db"
+if getattr(sys, "frozen", False):
+    BASE_DIR = Path(sys.executable).resolve().parent
+else:
+    BASE_DIR = ROOT
+DB_PATH = Path(os.environ.get("TEAMUP_DB", str(BASE_DIR / "data" / "teamup.db")))
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS students (
