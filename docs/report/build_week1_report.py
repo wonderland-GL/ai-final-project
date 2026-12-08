@@ -145,7 +145,7 @@ def add_page_field(paragraph, field):
 
 def add_cover_meta(doc):
     p = doc.add_paragraph(style="Meta")
-    p.add_run("项目：AI 创意孵化与人才匹配　｜　周次：第 14 周　｜　本周范围：发布竞赛招募、寻找竞赛队友")
+    p.add_run("选题方向：校园学习生活助手　｜　周次：第 14 周　｜　本周范围：发布竞赛招募、寻找竞赛队友")
     p2 = doc.add_paragraph(style="Meta")
     p2.add_run("成员：________、________　｜　学号：________、________　｜　2026-12-__")
 
@@ -206,7 +206,7 @@ def add_table(doc, caption, headers, rows, widths, header_fill="D9E2F3"):
             p.paragraph_format.space_after = Pt(0)
             p.paragraph_format.line_spacing = 1.15
             r = p.add_run(value)
-            set_run_font(r, 8.6, False, INK)
+            set_run_font(r, 8.4, False, INK)
     doc.add_paragraph(style="TinyGap")
 
 
@@ -228,7 +228,7 @@ def add_dialogue(doc, speaker, text):
     set_run_font(r2, 10.0, False, INK)
 
 
-def add_figure(doc, filename, caption, width=7.0):
+def add_figure(doc, filename, caption, width=6.8):
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.space_before = Pt(3)
@@ -342,7 +342,7 @@ def build():
     header = section.header
     hp = header.paragraphs[0]
     hp.alignment = WD_ALIGN_PARAGRAPH.LEFT
-    r = hp.add_run("组队吧 · 第一周开发报告")
+    r = hp.add_run("组队吧 · 第一周项目进展报告")
     set_run_font(r, 8.2, False, MUTED, east_font="微软雅黑")
     r2 = hp.add_run("　｜　第 14 周")
     set_run_font(r2, 8.2, False, MUTED, east_font="微软雅黑")
@@ -362,22 +362,22 @@ def build():
 
     # 标题
     p = doc.add_paragraph(style="Report Title")
-    p.add_run("校园创新项目组队平台「组队吧」")
+    p.add_run("校园竞赛组队平台「组队吧」")
     p = doc.add_paragraph(style="Report Subtitle")
-    p.add_run("第一周开发报告：从一条校园墙招募帖，到能用的竞赛组队页面")
+    p.add_run("第一周项目进展报告：从一条竞赛招募帖，到可本地运行的组队页面")
     add_cover_meta(doc)
     p = doc.add_paragraph(style="No Indent")
     add_bottom_border(p, "CBD5E1", 8)
 
     add_callout(
         doc, "本周摘要",
-        "我们是一个两人开发小组，均为大一学生。我在高中阶段接触过 Python，具备基础语法和脚本编写能力，"
-        "但独立完成一个可演示的软件仍是第一次。第一周我们聚焦两个功能：发布竞赛招募、寻找竞赛队友。"
-        "目标不是堆砌功能，而是让同学能判断：竞赛缺什么角色、每周需要多少时间、自己是否适合加入。"
+        "我们是一个两人开发小组，均为大一学生。我在高中阶段接触过 Python，具备基础语法和脚本编写能力。"
+        "本周在“校园学习生活助手”方向下，聚焦竞赛组队场景，完成两个功能：发布竞赛招募、寻找竞赛队友。"
+        "目标：发起人 5 分钟内发布一条招募，同学 3 分钟内判断一个竞赛是否适合自己。"
     )
 
-    doc.add_heading("一、创意构思来源", level=1)
-    doc.add_heading("1. 一条校园墙帖子", level=2)
+    doc.add_heading("一、选题背景与意义", level=1)
+    doc.add_heading("1. 从一条校园墙帖子发现需求", level=2)
     add_body(doc,
              "9 月 12 日晚上，我在学校校园墙“镜月湖畔”看到一条招募帖：“华为杯研究生数学建模竞赛"
              "有没有想参加的，一起组队。希望是数统学院内部的研究生一起。”截图显示浏览 1561 次、"
@@ -400,25 +400,17 @@ def build():
     cap = doc.add_paragraph(style="Report Caption")
     cap.add_run("帖子截图（头像/昵称已打码）")
 
-    doc.add_heading("2. 从“找最厉害的人”到“找能补位的人”", level=2)
+    doc.add_heading("2. 目标用户与选题价值", level=2)
     add_body(doc,
-             "我们最初理解组队是找成绩好的同学；实际了解后发现，如果三名成员都擅长建模而无人负责论文，"
-             "团队仍难以完成。该帖子限定数统学院内部，也可能排除更擅长编程或写作的外院同学。")
-    add_body(doc, "因此，我们把问题定义为：让发起人写清竞赛需求，让同学看到全部在招竞赛后自主决定是否加入。三个基本判断：")
-    add_bullet(doc, "• 招募信息结构化：竞赛名称、缺失角色、人数、每周时间、截止日期；")
-    add_bullet(doc, "• 学生信息结构化：技能、每周投入、偏好角色；")
-    add_bullet(doc, "• 结果可解释：谁补了什么、还缺什么。")
+             "目标用户有两类：一是想参加竞赛但不确定自己能做什么的低年级学生；二是缺角色、需要快速招人的"
+             "竞赛发起人。核心需求是：看懂缺什么、知道要投入多少时间、能快速加入或退出。")
+    add_body(doc, "选题价值体现在三个方面：")
+    add_bullet(doc, "• 对学生：降低信息差，帮助低年级学生找到可补位的角色；")
+    add_bullet(doc, "• 对团队：把“缺什么”写清楚，减少无效沟通；")
+    add_bullet(doc, "• 对平台：用团队组合而非个人相似度做匹配，提高能力覆盖。")
 
-    doc.add_heading("3. 一段需求对话（情境还原，非逐字记录）", level=2)
-    add_dialogue(doc, "我", "我在镜月湖畔看到华为杯组队帖，浏览 1561 次，但只限数统学院研究生。作为大一学生，我不确定自己能承担什么角色。")
-    add_dialogue(doc, "AI", "你认为主要问题是什么？")
-    add_dialogue(doc, "我", "帖子没有说明缺失角色和时间投入，低年级学生难以判断是否适合。")
-    add_dialogue(doc, "AI", "第一周是否先做两个入口：发布招募、查看招募？")
-    add_dialogue(doc, "我", "可以，先让信息完整，再讨论匹配。")
-    add_dialogue(doc, "AI", "好，第一周只验收这两个入口。")
-
-    doc.add_heading("二、制作过程", level=1)
-    doc.add_heading("1. 先做减法：第一周只留两个入口", level=2)
+    doc.add_heading("二、功能设计与实现", level=1)
+    doc.add_heading("1. 功能范围与验收标准", level=2)
     add_body(doc,
              "我们先把需求写成一段文字，让 AI 拆解页面。第一版列出档案、竞赛库、数据看板等多个页面，范围明显过大；"
              "我们随后收缩为两个入口：发布竞赛招募、寻找竞赛队友。")
@@ -428,17 +420,38 @@ def build():
     add_body(doc,
              "验收标准两条：发布招募需写清竞赛名称、缺失角色、人数、每周时间和截止；寻找队友需列出全部"
              "在招竞赛，并保证方案只属于当前竞赛。")
+    add_table(
+        doc,
+        "表 1  第一周功能设计",
+        ["功能", "输入", "处理与输出", "目标用户"],
+        [
+            ("发布竞赛招募",
+             "竞赛名称、简介、缺失角色、人数、每周时间、截止日期",
+             "必填校验 → 写入本地数据库 → 生成招募卡片",
+             "竞赛发起人"),
+            ("寻找竞赛队友",
+             "当前学生、全部在招竞赛、加入/退出操作",
+             "个人评分 → 候选池 → 组合枚举 → 3 套方案与缺口说明",
+             "想参赛的学生"),
+        ],
+        [2.6, 5.0, 6.0, 3.0],
+    )
 
-    doc.add_heading("2. 技术选型与结构", level=2)
+    doc.add_heading("2. AI 辅助开发记录", level=2)
     add_body(doc,
-             "实现采用 Python + Streamlit 搭建界面，SQLite 保存本地数据，不依赖外部服务。匹配部分没有调用"
-             "大模型：先对学生的技能、兴趣、时间和角色做个人评分，再通过候选池与组合枚举生成团队，并以"
-             "“个人分前 N 名”作为对照组。")
+             "我们先让 AI 把“发布竞赛招募”拆成页面字段和本地数据表，再让它调整“已加入”标签与退出按钮；"
+             "关键交互截图将在 PPT 的 AI 辅助页展示。")
+
+    doc.add_heading("3. 技术路线与结构", level=2)
+    add_body(doc,
+             "实现采用 Python + Streamlit 搭建界面，SQLite 保存本地数据，不依赖外部服务；界面和数据部分"
+             "查阅 Streamlit、Python 官方文档与开源示例。匹配部分没有调用大模型：先对学生的技能、兴趣、"
+             "时间和角色做个人评分，再通过候选池与组合枚举生成团队，并以“个人分前 N 名”作为对照组。")
     add_bullet(doc, "• 页面层：发布竞赛招募、寻找竞赛队友；")
     add_bullet(doc, "• 匹配层：个人评分、候选池、团队组合、前 N 对照；")
     add_bullet(doc, "• 数据层：SQLite 本地存储，记录学生、竞赛与加入状态。")
 
-    doc.add_heading("3. 发布竞赛招募：把“缺什么角色”写清楚", level=2)
+    doc.add_heading("4. 发布竞赛招募：把“缺什么角色”写清楚", level=2)
     add_body(doc,
              "表单只保留发起人必须回答的字段：竞赛名称、目标、缺失角色、人数、每周时间、截止日期。"
              "核心技能与加分技能分开，便于匹配时区分“必要项”和“加分项”。")
@@ -446,7 +459,7 @@ def build():
     add_body(doc,
              "发布后招募立即进入“寻找竞赛队友”列表，无需审核；页面做必填校验，数据写入本地数据库。")
 
-    doc.add_heading("4. 寻找竞赛队友：把“时间”和“组合”摆出来", level=2)
+    doc.add_heading("5. 寻找竞赛队友：把“时间”和“组合”摆出来", level=2)
     add_body(doc,
              "列表展示全部在招竞赛，每个竞赛标注“需要 X 小时/周”；学生先选择“我是谁”，再决定加入或暂不，"
              "加入后可退出。")
@@ -459,20 +472,20 @@ def build():
              "组合优化后达到 100%，说明团队级匹配能补上角色缺口。")
     add_figure(doc, "fig3_crop.png", "图 2  竞赛组队结果：三套方案 vs 个人分前 N 名对照")
 
-    doc.add_heading("5. 测试与交付", level=2)
+    doc.add_heading("6. 测试与本地部署", level=2)
+    add_body(doc,
+             "部署环境为 Windows 10/11：解压 TeamUp-Windows.zip，双击 TeamUpApp.exe，浏览器访问"
+             " 127.0.0.1:8765；数据保存在同目录 data/teamup.db。也可在源码目录运行 python standalone_app.py。")
     add_body(doc,
              "我们逐一测试加入、退出、切换竞赛、查看方案等流程；另编写 10 个单元测试，覆盖数据存储、"
-             "团队人数、切换竞赛不串结果等关键点。")
-    add_body(doc,
-             "交付包括可直接运行的网页版与 Windows 免安装包；初始数据为 12 名学生、5 个竞赛招募、"
-             "6 个竞赛资料。")
+             "团队人数、切换竞赛不串结果等关键点。初始数据为 12 名学生、5 个竞赛招募、6 个竞赛资料。")
 
-    doc.add_heading("三、修复部分问题", level=1)
-    add_body(doc, "第一周并非一次成型。以下四个问题均在页面测试和联调中发现，修复后才达到可演示状态。")
+    doc.add_heading("三、问题发现与解决", level=1)
+    add_body(doc, "以下四个问题均通过逐页点击、切换竞赛和对照结果发现，修复后才达到可演示状态。")
     doc.paragraphs[-1].paragraph_format.keep_with_next = True
     add_table(
         doc,
-        "表 1  第一周主要问题与修复",
+        "表 2  第一周主要问题与修复",
         ["问题", "原因", "修复"],
         [
             ("首页信息层级混乱",
@@ -498,7 +511,7 @@ def build():
              "按钮位置也做过调整：最初“已加入”占据主按钮位置，用户不易发现退出入口；后将状态改为标题旁"
              "标签，将“退出”设为红色按钮，主操作保留为“查看组队方案”。")
 
-    doc.add_heading("四、收获感悟", level=1)
+    doc.add_heading("四、收获与下一步", level=1)
     add_body(doc,
              "作为大一学生团队，我们最大的收获不是掌握了多少技术，而是学会把模糊想法拆成可验收的需求："
              "谁使用、在什么场景、完成什么动作、看到什么结果。")
@@ -507,7 +520,7 @@ def build():
              "只有通过测试和实际点击，才能把这些问题暴露并修正。")
     add_body(doc,
              "团队级匹配的价值体现在数据中：个人分前 N 名不一定覆盖最需要的角色，组合优化能补上缺口。"
-             "下一阶段计划补充到 20 名学生、10 个竞赛招募，并邀请 3 位同学试用。")
+             "下一步补充到 20 名学生、10 个竞赛招募。")
 
     # 让 Word 打开时刷新页码字段
     settings = doc.settings.element
@@ -515,7 +528,7 @@ def build():
     update.set(qn("w:val"), "true")
     settings.append(update)
 
-    doc.core_properties.title = "组队吧第一周开发报告"
+    doc.core_properties.title = "组队吧第一周项目进展报告"
     doc.core_properties.subject = "校园创新项目组队平台"
     doc.core_properties.author = "________"
     doc.save(OUT)

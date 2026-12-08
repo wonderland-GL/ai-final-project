@@ -91,6 +91,6 @@ python -m unittest discover -s tests -t . -v
 | 第 3 周 | 竞赛库扩充、数据看板、部署与导出 |
 | 第 4 周 | PPT、录屏、最终部署与答辩准备 |
 
-详见 [项目介绍与计划](docs/plan/项目介绍与计划.docx)、[对话与版本记录](docs/版本记录.md)、[第一周周报](docs/report/第一周周报_组队吧.docx) 和 [大一版讲解稿](docs/report/大一版讲解稿.md)。
+详见 [项目介绍与计划](docs/plan/项目介绍与计划.docx)、[对话与版本记录](docs/版本记录.md)、[第一周周报](docs/report/第一周周报_组队吧.docx)、[大一版讲解稿](docs/report/大一版讲解稿.md) 和 [评分点对照与提交清单](docs/report/评分点对照与提交清单.md)。
 
 > 数据只保存在本地 `data/teamup.db`；仓库不提交数据库、模型和真实用户数据。
